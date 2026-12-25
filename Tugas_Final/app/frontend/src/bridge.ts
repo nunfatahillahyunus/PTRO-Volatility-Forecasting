@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** Bentuk data yang dikirim data.py. */
+/** Bentuk data yang dikirim market.py. */
 export type Risk = 'low' | 'medium' | 'high' | 'extreme';
 export type Curve = { x: number[]; y: number[] };
 export type Percentile = { p: number; value: number; density: number };
@@ -27,8 +27,8 @@ export type Forecast = {
   risk: Risk;
   /** Simpangan baku 20 return yang masih dipakai besok. */
   known: number;
-  /** 21 return terakhir. */
-  returns: { dates: string[]; values: number[] };
+  /** 21 return terakhir; belum ada selama server masih menjalankan versi lama. */
+  returns?: { dates: string[]; values: number[] };
 };
 export type Live = { market: Market | null; forecast: Forecast | null; error: 'market' | 'forecast' | null };
 

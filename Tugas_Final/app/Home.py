@@ -4,7 +4,7 @@ import logging
 import streamlit as st
 import streamlit.components.v1 as components
 
-import data
+import market as backend
 
 st.set_page_config(page_title="PTRO Volatility Forecasting", layout="wide")
 
@@ -21,7 +21,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-ptro_ui = components.declare_component("ptro_ui", path=str(data.BASE_DIR / "frontend" / "dist"))
+ptro_ui = components.declare_component("ptro_ui", path=str(backend.BASE_DIR / "frontend" / "dist"))
 
 # Navigasi terjadi di UI; halaman didaftarkan agar URL lama tetap bisa dibuka langsung.
 def _page():
@@ -56,8 +56,8 @@ if event and event.get("retry") != state.get("retry"):
 if error is None and (market is None or forecast is None):
     step = "market" if market is None else "forecast"
     try:
-        prices = data.load_prices()
-        state[step] = data.market_payload(prices) if step == "market" else data.forecast_payload(prices)
+        prices = backend.load_prices()
+        state[step] = backend.market_payload(prices) if step == "market" else backend.forecast_payload(prices)
     except Exception:
         logging.exception("Gagal memuat %s", step)
         state.error = step

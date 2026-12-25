@@ -82,8 +82,9 @@ const n3 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 3, maximumFra
 
 /** Jendela 21 return: satu keluar besok, 20 tetap, satu belum diketahui. */
 export function Window({ forecast }: { forecast: Forecast }) {
-  const { dates, values } = forecast.returns;
   const [at, setAt] = useState<number | null>(null);
+  if (!forecast.returns) return null;
+  const { dates, values } = forecast.returns;
   const say = (i: number): ReactNode =>
     i === values.length ? (
       'Hari bursa berikutnya: belum diketahui'

@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from data import load_lstm
+from market import load_lstm
 from volatility import TIME_STEPS, make_windows, to_volatility
 
 BASE = Path(__file__).resolve().parent

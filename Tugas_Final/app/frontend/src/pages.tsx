@@ -538,7 +538,7 @@ export function Forecasting({ live }: { live: Live }) {
           label="Volatilitas 21 hari PTRO di atas kelas risiko, dengan prediksi t+1"
         />
       </Block>
-      {forecast ? (
+      {forecast?.returns ? (
         <Block
           title="Cara angka ini dihitung"
           note="Volatilitas besok memakai 21 return. Return tertua keluar, 20 tetap, dan satu baru diketahui besok. LSTM memperkirakan pengaruhnya."
@@ -546,7 +546,7 @@ export function Forecasting({ live }: { live: Live }) {
           <Window forecast={forecast} />
         </Block>
       ) : (
-        !live.error && <Pending title="Cara angka ini dihitung" height={240} />
+        !live.error && !forecast && <Pending title="Cara angka ini dihitung" height={240} />
       )}
       <Block
         title="Klasifikasi risiko"

@@ -114,7 +114,7 @@ PTRO-Volatility-Forecasting/
 │   ├── TugasFinal - Copy.ipynb    # Analysis and training notebook
 │   └── app/
 │       ├── Home.py                # Streamlit entry point
-│       ├── data.py                # Market data, statistics, and forecast
+│       ├── market.py              # Market data, statistics, and forecast
 │       ├── volatility.py          # Model inputs and outputs, shared with the notebook
 │       ├── build_report.py        # Generates data for the EDA and model pages
 │       ├── PTRO_LSTM_Volatility.h5
