@@ -279,8 +279,8 @@ function Accuracy({ report }: { report: Report }) {
     const [min, max] = report.volRange;
     const { actual, pred } = report.test;
     const real = (v: number[]) => v.map((x) => min + x * (max - min));
-    // Pembanding: volatilitas terakhir yang diketahui saat prediksi dibuat dianggap tidak berubah.
-    const known = report.series.X_stdt.slice(-actual.length - 1, -1);
+    // Pembanding: volatilitas besok dianggap sama dengan hari ini.
+    const known = report.series.X_stdt.slice(-actual.length);
     const miss = (guess: number[]) => mean(actual.map((a, i) => Math.abs(a - guess[i]))) * (max - min);
     return {
       series: [
@@ -297,8 +297,8 @@ function Accuracy({ report }: { report: Report }) {
         Pada {f0(report.test.actual.length)} hari data uji, prediksi LSTM rata-rata meleset {f4(mae)} dari volatilitas sebenarnya.
       </p>
       <p data-show>
-        Sebagai pembanding, menganggap volatilitas tidak berubah dari hari terakhir meleset {f4(naive)}. Jadi gunakan prediksi
-        ini sebagai gambaran tingkat risiko, bukan angka pasti.
+        Sebagai pembanding, menganggap volatilitas besok sama dengan hari ini meleset {f4(naive)}. Lonjakan mendadak tetap
+        tidak bisa ditebak sehari sebelumnya, jadi gunakan prediksi ini sebagai gambaran tingkat risiko.
       </p>
       <div>
         <Legend series={series} />

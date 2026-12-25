@@ -1,15 +1,15 @@
 """Data pasar, statistik, dan prediksi. Semua keluaran berupa JSON polos untuk UI."""
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
 import yfinance as yf
 from scipy.stats import gaussian_kde
 
+from volatility import TIME_STEPS, make_windows, to_volatility
+
 BASE_DIR = Path(__file__).resolve().parent
-TIME_STEPS = 21
 PERCENTILES = [10, 25, 50, 75, 95]
 
 
@@ -84,22 +84,17 @@ def market_payload(ptro):
 
 
 @st.cache_resource(show_spinner=False)
-def load_artifacts():
+def load_lstm():
     from tensorflow.keras.models import load_model  # impor berat, tunda sampai dibutuhkan
 
-    return (
-        load_model(BASE_DIR / "PTRO_LSTM_Volatility.h5", compile=False),
-        joblib.load(BASE_DIR / "PTRO_scaler_X.pkl"),
-        joblib.load(BASE_DIR / "PTRO_scaler_Y.pkl"),
-    )
+    return load_model(BASE_DIR / "PTRO_LSTM_Volatility.h5", compile=False)
 
 
 def forecast_payload(ptro):
     data = features(ptro)
-    model, scaler_X, scaler_Y = load_artifacts()
-    window = scaler_X.transform(data[["X_lr", "X_stdt"]])[-TIME_STEPS:]
-    scaled = model.predict(window.reshape(1, TIME_STEPS, 2), verbose=0)
-    predicted = float(scaler_Y.inverse_transform(scaled)[0][0])
+    recent = data.iloc[-TIME_STEPS:]
+    window, known = make_windows(recent["X_lr"], recent["X_stdt"])
+    predicted = float(to_volatility(load_lstm().predict(window, verbose=0), known)[0])
     latest = float(data["X_stdt"].iloc[-1])
 
     p25, p75, p95 = np.percentile(data["X_stdt"], [25, 75, 95])

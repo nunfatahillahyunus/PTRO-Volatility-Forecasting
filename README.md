@@ -44,17 +44,18 @@ PTRO is a mining-sector stock with volatile price movements, which makes it a us
 2. **Engineer features**: log return and 21-day rolling standard deviation of log returns.
 3. **Split** chronologically into 2,225 training, 278 validation, and 279 test rows.
 4. **Scale** with a min-max scaler fitted on the training data only.
-5. **Train** an LSTM on sequences of 21 trading days.
+5. **Train** an LSTM on sequences of 21 trading days. Tomorrow's volatility uses 21 returns, 20 of which are already known today, so the network predicts a correction to the standard deviation of those 20 returns.
 6. **Evaluate** on the test set, then **forecast** from the latest 21 trading days.
 
 ### Model
 
 | Setting | Value |
 |---|---|
-| Input | 21 days × 2 features (log return, volatility) |
+| Input | 21 days × 3 features (log return, its absolute value, volatility), each divided by the standard deviation of the 20 known returns |
+| Output | log(volatility at t+1 / standard deviation of the 20 known returns) |
 | Layers | LSTM (128 units), Dropout (0.2), Dense (1) |
-| Loss and optimizer | MSE, Adam |
-| Training | Batch size 32, up to 100 epochs, early stopping with patience 5 |
+| Loss and optimizer | MAE, Adam |
+| Training | Batch size 32, up to 100 epochs, early stopping with patience 8 |
 
 ### Risk classes
 
@@ -69,14 +70,16 @@ Thresholds are percentiles of PTRO's own volatility since 2015 and are recalcula
 
 ## Results
 
-Test-set errors on the scaled target. The naive baseline assumes volatility stays at its last known value.
+One-day-ahead errors on 259 test days, on the scaled target.
 
 | Model | MAE | RMSE |
 |---|---|---|
-| LSTM | 0.0483 | **0.0707** |
-| Naive baseline | **0.0443** | 0.0720 |
+| LSTM | 0.0160 | 0.0354 |
+| Same as today | 0.0251 | 0.0489 |
+| 20 known returns, no LSTM | 0.0193 | **0.0338** |
+| 20 known returns × constant, no LSTM | **0.0159** | 0.0358 |
 
-The LSTM has a slightly lower RMSE, while the baseline has a lower MAE.
+The model clearly beats assuming that volatility stays the same. Most of that gain comes from using the 20 known returns: the LSTM correction performs about as well as multiplying by one constant fitted on the training data.
 
 ## Getting started
 
@@ -112,8 +115,10 @@ PTRO-Volatility-Forecasting/
 │   └── app/
 │       ├── Home.py                # Streamlit entry point
 │       ├── data.py                # Market data, statistics, and forecast
+│       ├── volatility.py          # Model inputs and outputs, shared with the notebook
 │       ├── build_report.py        # Generates data for the EDA and model pages
 │       ├── PTRO_LSTM_Volatility.h5
+│       ├── training_history.json  # Loss per epoch
 │       ├── PTRO_scaler_X.pkl, PTRO_scaler_Y.pkl
 │       ├── CSV/                   # Scaled training, validation, and test sets
 │       ├── Stat/                  # Charts exported from the notebook
@@ -130,7 +135,7 @@ PTRO-Volatility-Forecasting/
 
 ## Limitations
 
-- **Forecast horizon:** the target column is already shifted one day ahead, and sequence creation shifts it once more. The trained model therefore appears to target t+2, although the app labels the forecast t+1. Fixing this requires retraining.
+- **Sudden jumps:** a spike depends on tomorrow's return, which price history does not reveal. The forecast therefore still follows sharp rises one day late.
 - **Inputs:** the model uses price history only. It does not see news, fundamentals, or market-wide factors.
 - **Data availability:** live figures depend on Yahoo Finance, which may delay or revise its data.
 

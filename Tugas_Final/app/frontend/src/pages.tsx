@@ -197,7 +197,7 @@ export function Eda({ report }: { report: Report | null }) {
       </Block>
       <Block
         title="Pembagian dataset"
-        note="Setiap sekuens memakai 21 hari sebagai masukan, jadi jumlah sekuens lebih sedikit 21 dari jumlah baris."
+        note="Setiap sekuens memakai 21 hari sebagai masukan, jadi jumlah sekuens lebih sedikit 20 dari jumlah baris."
       >
         <Card>
           <Table
@@ -310,12 +310,12 @@ const FLOW = [
 const CONFIG = [
   ['Layer LSTM', '128 unit', 'Mempelajari pola deret waktu'],
   ['Layer dropout', '0,2', 'Mengurangi overfitting'],
-  ['Layer dense', '1 neuron keluaran', 'Menghasilkan prediksi volatilitas'],
+  ['Layer dense', '1 neuron keluaran', 'Menghasilkan koreksi volatilitas'],
   ['Optimizer', 'Adam', 'Mengoptimalkan parameter model'],
-  ['Fungsi loss', 'Mean Squared Error (MSE)', 'Mengukur galat prediksi'],
+  ['Fungsi loss', 'Mean Absolute Error (MAE)', 'Mengukur galat prediksi'],
   ['Batch size', '32', 'Jumlah data per langkah pelatihan'],
   ['Epoch', '100', 'Batas iterasi pelatihan'],
-  ['Early stopping', 'Patience = 5', 'Menghentikan pelatihan otomatis'],
+  ['Early stopping', 'Patience = 8', 'Menghentikan pelatihan otomatis'],
 ].map(([part, value, role]) => ({ part, value, role }));
 
 export function Lstm({ report }: { report: Report | null }) {
@@ -334,7 +334,8 @@ export function Lstm({ report }: { report: Report | null }) {
     <>
       <PageHead title="Model LSTM">
         Long Short-Term Memory (LSTM) mempelajari pola temporal dari log return dan volatilitas 21 hari terakhir untuk
-        memprediksi volatilitas hari berikutnya.
+        memprediksi volatilitas hari berikutnya. Dari 21 return pembentuk volatilitas besok, 20 sudah diketahui hari ini.
+        Model memprediksi koreksi terhadap simpangan baku 20 return itu.
       </PageHead>
       <Block title="Alur model">
         <ol className="flow">
@@ -347,7 +348,7 @@ export function Lstm({ report }: { report: Report | null }) {
           ))}
         </ol>
         <MetadataList columns={3}>
-          <MetadataListItem label="Fitur masukan 1">{SYMBOL.X_lr} (log return)</MetadataListItem>
+          <MetadataListItem label="Fitur masukan 1">{SYMBOL.X_lr} (log return dan besarnya)</MetadataListItem>
           <MetadataListItem label="Fitur masukan 2">{SYMBOL.X_stdt} (volatilitas t)</MetadataListItem>
           <MetadataListItem label="Target">{SYMBOL.Y} (volatilitas t+1)</MetadataListItem>
         </MetadataList>
