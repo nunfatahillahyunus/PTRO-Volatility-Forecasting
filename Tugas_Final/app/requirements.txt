@@ -1,11 +1,9 @@
-streamlit
+streamlit==1.69.0
 pandas
 numpy
-matplotlib
-plotly
 yfinance
 scikit-learn
 joblib
 tensorflow
+keras>=3.13
 scipy
-seaborn

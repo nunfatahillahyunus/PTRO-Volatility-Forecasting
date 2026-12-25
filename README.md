@@ -82,7 +82,7 @@ The model is evaluated using:
 
 Example results from the latest experiment:
 
-- **MAE**: 0.0481
+- **MAE**: 0.0483
 - **RMSE**: 0.0707
 
 ## Web Application Features
@@ -126,24 +126,33 @@ Volatility risk is grouped based on distribution thresholds:
 
 ```text
 PTRO-Volatility-Forecasting/
-├── Home.py
-├── pages/
-│   ├── 1_Stock_Data.py
-│   ├── 2_EDA.py
-│   ├── 3_LSTM.py
-│   └── 4_Forecasting.py
-├── CSV/
-│   ├── data_train_scaled.csv
-│   ├── data_val_scaled.csv
-│   └── data_test_scaled.csv
-├── Stat/
-│   ├── time_series_plot.png
-│   ├── training_validation_loss.png
-│   └── actual_vs_predicted.png
-├── PTRO_LSTM_Volatility.h5
-├── PTRO_scaler_X.pkl
-├── PTRO_scaler_Y.pkl
-├── logo.png
-├── VINIX7.png
-├── requirements.txt
-└── README.md
+├── .streamlit/config.toml
+└── Tugas_Final/
+    ├── TugasFinal - Copy.ipynb      # training notebook
+    └── app/
+        ├── Home.py                  # Streamlit entrypoint and URLs
+        ├── data.py                  # Yahoo Finance data, statistics, LSTM forecast
+        ├── build_report.py          # writes frontend/public/report.json
+        ├── frontend/                # React UI built with Astryx
+        │   ├── src/
+        │   └── dist/                # built UI, committed so the deploy needs no Node.js
+        ├── CSV/  Stat/
+        ├── PTRO_LSTM_Volatility.h5
+        ├── PTRO_scaler_X.pkl  PTRO_scaler_Y.pkl
+        └── requirements.txt
+```
+
+## Running Locally
+
+```bash
+pip install -r Tugas_Final/app/requirements.txt
+streamlit run Tugas_Final/app/Home.py
+```
+
+After changing anything in `frontend/src`, rebuild and commit `dist/`:
+
+```bash
+cd Tugas_Final/app/frontend
+npm ci
+npm run build
+```

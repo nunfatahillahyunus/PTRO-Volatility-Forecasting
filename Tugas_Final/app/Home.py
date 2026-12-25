@@ -1,210 +1,64 @@
-# Lib
+"""PTRO Volatility Forecasting: Streamlit menyiapkan data, UI Astryx ada di frontend/."""
+import logging
+
 import streamlit as st
-from pathlib import Path
+import streamlit.components.v1 as components
 
-# Path penyesuaian github
-BASE_DIR = Path(__file__).parent
+import data
 
-# Configuration
-st.set_page_config(
-    page_title="PTRO Volatility Forecasting",
-    layout="wide"
-)
+st.set_page_config(page_title="PTRO Volatility Forecasting", layout="wide")
 
-
-st.logo(
-    BASE_DIR / "logo.png"
-)
-
-st.sidebar.image(
-    BASE_DIR / 'VINIX7.png',
-    width=150
-)
-
-
-st.title(
-    "PTRO Volatility Forecasting using LSTM"
-)
-
+# UI mengisi seluruh jendela, jadi kerangka bawaan Streamlit disembunyikan.
 st.markdown(
     """
-    ### Web Application for Volatility Forecasting and Risk Analysis
-
-    Sistem ini dikembangkan untuk menganalisis dan memprediksi
-    volatilitas saham PT Petrosea Tbk (PTRO) menggunakan
-    model Long Short-Term Memory (LSTM).
-    """
+    <style>
+    header[data-testid="stHeader"], [data-testid="stStatusWidget"], [data-testid="stSidebar"] { display: none; }
+    iframe[data-testid="stCustomComponentV1"], iframe[title="Home.ptro_ui"] {
+        position: fixed; inset: 0; width: 100vw; height: 100dvh !important; border: 0; z-index: 1000;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
-st.markdown("---")
+ptro_ui = components.declare_component("ptro_ui", path=str(data.BASE_DIR / "frontend" / "dist"))
 
-###
-st.header(
-    "About PTRO"
-)
-
-col1, col2, col3, col4 = st.columns(4)
-
-col1.metric(
-    "Kode Saham",
-    "PTRO.JK"
-)
-
-col2.metric(
-    "Sektor",
-    "Energy"
-)
-
-col3.metric(
-    "Subsektor",
-    "Minyak, Gas, dan Batubara"
-)
-
-col4.metric(
-    "Tanggal Pencatatan",
-    "1990-05-21"
-)
-
-st.write(
-    """
-    PT Petrosea Tbk (PTRO) merupakan perusahaan yang bergerak
-    di bidang jasa pertambangan, rekayasa, konstruksi, dan logistik.
-    Saham PTRO termasuk salah satu saham sektor pertambangan yang
-    memiliki karakteristik volatilitas yang cukup tinggi sehingga
-    menarik untuk dianalisis dari perspektif risiko investasi.
-    """
-)
-
-###
-st.header(
-    "Project Objective"
-)
-
-st.write(
-    """
-    Tujuan proyek ini adalah membangun model Long Short-Term Memory (LSTM)
-    untuk memprediksi volatilitas saham PTRO berdasarkan data historis
-    sehingga dapat membantu investor memahami tingkat risiko pasar
-    secara lebih terukur.
-    """
-)
-
-###
-st.header(
-    "Analysis Workflow"
-)
-
-c1, c2, c3, c4, c5, c6, c7 = st.columns(7)
-
-c1.success("Data\nCollection")
-c2.info("EDA")
-c3.info("Feature\nEngineering")
-c4.info("Data\nSplitting")
-c5.info("LSTM\nModeling")
-c6.info("Evaluation")
-c7.warning("Forecasting")
-
-st.markdown(
-    """
-    Data historis PTRO diperoleh dari Yahoo Finance,
-    kemudian dilakukan Exploratory Data Analysis (EDA),
-    feature engineering, training model LSTM,
-    evaluasi performa model, dan forecasting volatilitas.
-    """
-)
-
-###
-st.header(
-    "Dataset Overview"
-)
-
-col1, col2, col3, col4 = st.columns(4)
-
-col1.metric(
-    "Period",
-    "2015 - Present"
-)
-
-col2.metric(
-    "Variables",
-    "Close"
-)
-
-col3.metric(
-    "Features",
-    "Log Return and Volatility t"
-)
-
-col4.metric(
-    "Target",
-    "Volatility t+1"
-)
-
-###
-st.header(
-    "Application Features"
-)
-
-col1, col2, col3, col4 = st.columns(4)
-
-with col1:
-
-    with st.container(border=True):
-
-        st.subheader("Stock Data")
-
-        st.write(
-        """
-        Historical stock prices,
-        volume, and price visualization.
-        """
-        )
-
-with col2:
-
-    with st.container(border=True):
-
-        st.subheader("EDA")
-
-        st.write(
-        """
-        Return analysis,
-        volatility analysis,
-        and risk classification.
-        """
-        )
-
-with col3:
-
-    with st.container(border=True):
-
-        st.subheader("LSTM")
-
-        st.write(
-        """
-        Model architecture,
-        training process,
-        and evaluation metrics.
-        """
-        )
-
-with col4:
-
-    with st.container(border=True):
-
-        st.subheader("Forecasting")
-
-        st.write(
-        """
-        Volatility prediction
-        and risk assessment.
-        """
-        )
+# Navigasi terjadi di UI; halaman didaftarkan agar URL lama tetap bisa dibuka langsung.
+def _page():
+    pass
 
 
-#WM ASLI
-st.markdown("---")
+st.navigation(
+    [st.Page(_page, title="PTRO Volatility Forecasting", url_path="home", default=True)]
+    + [
+        st.Page(lambda: None, title=f"{title} | PTRO", url_path=path)
+        for path, title in {
+            "Stock_Data": "Data Saham",
+            "EDA": "EDA",
+            "LSTM": "Model LSTM",
+            "Forecasting": "Prakiraan",
+        }.items()
+    ],
+    position="hidden",
+).run()
 
-st.caption(
-    "Kelompok 4 | PTRO Volatility Forecasting using LSTM"
-)
+state = st.session_state
+market, forecast, error = state.get("market"), state.get("forecast"), state.get("error")
+
+event = ptro_ui(market=market, forecast=forecast, error=error, key="ptro", default=None)
+
+if event and event.get("retry") != state.get("retry"):
+    state.retry = event["retry"]
+    state.error = None
+    st.rerun()
+
+# UI sudah tampil di atas; muat data bertahap, lalu kirim ulang.
+if error is None and (market is None or forecast is None):
+    step = "market" if market is None else "forecast"
+    try:
+        prices = data.load_prices()
+        state[step] = data.market_payload(prices) if step == "market" else data.forecast_payload(prices)
+    except Exception:
+        logging.exception("Gagal memuat %s", step)
+        state.error = step
+    st.rerun()
