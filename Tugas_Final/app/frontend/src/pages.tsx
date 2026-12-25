@@ -139,10 +139,26 @@ const SPLIT = {
 type SplitKey = keyof typeof SPLIT;
 const SPLITS = Object.keys(SPLIT) as SplitKey[];
 
+/** Notasi matematika dengan HTML biasa, agar tampil sama di browser yang belum mendukung MathML. */
+function Sym({ name = 'X', sub }: { name?: string; sub?: string }) {
+  return (
+    <span className="sym">
+      <i>{name}</i>
+      {sub && <sub>{sub}</sub>}
+    </span>
+  );
+}
+
+const SYMBOL = {
+  X_lr: <Sym sub="lr" />,
+  X_stdt: <Sym sub="std,t" />,
+  Y: <Sym name="Y" />,
+};
+
 const VARS = [
-  { key: 'X_lr', text: 'Log return saham PTRO', role: 'Variabel independen', chart: 'X_lr: log return' },
-  { key: 'X_stdt', text: 'Simpangan baku bergulir (window 21) pada waktu t', role: 'Variabel independen', chart: 'X_stdt: volatilitas t' },
-  { key: 'Y', text: 'Simpangan baku bergulir (window 21) pada waktu t+1', role: 'Variabel dependen', chart: 'Y: volatilitas t+1' },
+  { key: 'X_lr', text: 'Log return saham PTRO', role: 'Variabel independen', chart: 'log return' },
+  { key: 'X_stdt', text: 'Simpangan baku bergulir (window 21) pada waktu t', role: 'Variabel independen', chart: 'volatilitas t' },
+  { key: 'Y', text: 'Simpangan baku bergulir (window 21) pada waktu t+1', role: 'Variabel dependen', chart: 'volatilitas t+1' },
 ] as const;
 
 export function Eda({ report }: { report: Report | null }) {
@@ -172,7 +188,7 @@ export function Eda({ report }: { report: Report | null }) {
             data={VARS.map(({ key, text, role }) => ({ key, text, role }))}
             idKey="key"
             columns={[
-              { key: 'key', header: 'Variabel' },
+              { key: 'key', header: 'Variabel', renderCell: (r) => SYMBOL[r.key] },
               { key: 'text', header: 'Deskripsi' },
               { key: 'role', header: 'Peran' },
             ]}
@@ -215,14 +231,18 @@ export function Eda({ report }: { report: Report | null }) {
               belajar secara optimal.
             </Text>
           </div>
-          <math display="block" aria-label="X scaled sama dengan X dikurangi X min, dibagi X max dikurangi X min">
-            <msub><mi>X</mi><mtext>scaled</mtext></msub>
-            <mo>=</mo>
-            <mfrac>
-              <mrow><mi>X</mi><mo>−</mo><msub><mi>X</mi><mtext>min</mtext></msub></mrow>
-              <mrow><msub><mi>X</mi><mtext>max</mtext></msub><mo>−</mo><msub><mi>X</mi><mtext>min</mtext></msub></mrow>
-            </mfrac>
-          </math>
+          <div className="formula" role="math" aria-label="X scaled sama dengan X dikurangi X min, dibagi X max dikurangi X min">
+            <Sym sub="scaled" />
+            <span>=</span>
+            <span className="frac">
+              <span>
+                <Sym /> − <Sym sub="min" />
+              </span>
+              <span>
+                <Sym sub="max" /> − <Sym sub="min" />
+              </span>
+            </span>
+          </div>
         </div>
       </Block>
       <Block title="Statistik deskriptif" note="Dihitung dari data yang sudah diskalakan.">
@@ -239,7 +259,7 @@ export function Eda({ report }: { report: Report | null }) {
               density="compact"
               columns={[
                 { key: 'set', header: 'Dataset', renderCell: (r) => <Text weight="semibold">{r.set}</Text> },
-                { key: 'key', header: 'Variabel' },
+                { key: 'key', header: 'Variabel', renderCell: (r) => SYMBOL[r.key] },
                 { key: 'mean', header: 'Rata-rata', align: 'end' },
                 { key: 'std', header: 'Simpangan baku', align: 'end' },
                 { key: 'median', header: 'Median', align: 'end' },
@@ -256,7 +276,9 @@ export function Eda({ report }: { report: Report | null }) {
           {panels ? (
             panels.map((p) => (
               <div key={p.key} className="multiple">
-                <Text weight="semibold">{p.chart}</Text>
+                <Text weight="semibold">
+                  {SYMBOL[p.key]}: {p.chart}
+                </Text>
                 <LineChart
                   dates={report!.dates}
                   series={p.series}
@@ -325,9 +347,9 @@ export function Lstm({ report }: { report: Report | null }) {
           ))}
         </ol>
         <MetadataList columns={3}>
-          <MetadataListItem label="Fitur masukan 1">X_lr (log return)</MetadataListItem>
-          <MetadataListItem label="Fitur masukan 2">X_stdt (volatilitas t)</MetadataListItem>
-          <MetadataListItem label="Target">Y (volatilitas t+1)</MetadataListItem>
+          <MetadataListItem label="Fitur masukan 1">{SYMBOL.X_lr} (log return)</MetadataListItem>
+          <MetadataListItem label="Fitur masukan 2">{SYMBOL.X_stdt} (volatilitas t)</MetadataListItem>
+          <MetadataListItem label="Target">{SYMBOL.Y} (volatilitas t+1)</MetadataListItem>
         </MetadataList>
       </Block>
       <Block title="Arsitektur dan konfigurasi">

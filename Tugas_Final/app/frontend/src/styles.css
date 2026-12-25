@@ -459,8 +459,45 @@ b {
   margin: 0;
 }
 
-.formula-row math {
+.formula {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  justify-content: center;
+  font-family: Cambria, 'STIX Two Text', 'Times New Roman', 'Noto Serif', serif;
   font-size: 1.5rem;
+  white-space: nowrap;
+}
+
+.frac {
+  display: grid;
+  text-align: center;
+}
+
+.frac > :first-child {
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid;
+}
+
+.frac > :last-child {
+  padding-top: 2px;
+}
+
+.sym {
+  font-family: Cambria, 'STIX Two Text', 'Times New Roman', 'Noto Serif', serif;
+  font-size: 1.1em;
+  white-space: nowrap;
+}
+
+.formula .sym {
+  font-size: 1em;
+}
+
+.sym sub {
+  margin-left: 0.05em;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: -0.12em;
 }
 
 .risk-cell {
