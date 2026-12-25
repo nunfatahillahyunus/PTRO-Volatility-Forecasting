@@ -102,7 +102,12 @@ function restoreUrl() {
 export function usePage(): [Page, (page: Page) => void] {
   const [page, setPage] = useState<Page>(current);
   useEffect(() => {
-    const sync = () => setPage((current = readPage()));
+    const sync = () => {
+      const next = readPage();
+      // Bila skrip Streamlit berjalan saat pengguna pindah halaman, riwayat berisi entri ganda; lewati.
+      if (next === current) window.parent.history.back();
+      else setPage((current = next));
+    };
     try {
       window.parent.addEventListener('popstate', sync);
       return () => window.parent.removeEventListener('popstate', sync);

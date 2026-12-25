@@ -1,6 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { ArrowRight } from '@phosphor-icons/react';
-import { useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 
 import { hrefFor, type Live, type Page, type Report, type Risk } from './bridge';
 import { f4, fDate, fPct, RISK, strata, type Stratum } from './format';
@@ -216,7 +216,7 @@ const FEATURES: { page: Page; name: string; text: string }[] = [
 
 function Facts({ rows }: { rows: string[][] }) {
   return (
-    <dl className="facts">
+    <dl className="facts" data-show>
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
@@ -233,8 +233,27 @@ function Blend({ from, to }: Record<'from' | 'to', 'green' | 'pale' | 'white'>) 
   return <div aria-hidden className={deep ? 'blend blend-deep' : 'blend'} style={{ '--from': `var(--${from})`, '--to': `var(--${to})` } as CSSProperties} />;
 }
 
+/** Menandai blok [data-show] saat masuk layar, sekali saja; geraknya diatur di landing.css. */
+function useShowOnScroll() {
+  useEffect(() => {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.setAttribute('data-seen', '');
+          seen.unobserve(target);
+        }
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    );
+    document.querySelectorAll('[data-show]').forEach((el) => seen.observe(el));
+    return () => seen.disconnect();
+  }, []);
+}
+
 export function Landing({ live, report, go }: { live: Live; report: Report | null; go: Go }) {
   const board = useBoard(live, report);
+  useShowOnScroll();
   return (
     <>
       <section className="hero">
@@ -265,16 +284,16 @@ export function Landing({ live, report, go }: { live: Live; report: Report | nul
       <Blend from="green" to="white" />
 
       <section className="wrap about">
-        <div className="about-side">
+        <div className="about-side" data-show>
           <h2>Tentang PTRO</h2>
           <img className="photo" src={truk} alt="Truk angkut dan ekskavator Petrosea di area tambang" width={750} height={1037} loading="lazy" />
         </div>
         <div className="about-main">
-          <p className="big">
+          <p className="big" data-show>
             PT Petrosea Tbk (PTRO) merupakan perusahaan yang bergerak di bidang jasa pertambangan, rekayasa, konstruksi, dan
             logistik.
           </p>
-          <p>
+          <p data-show>
             Saham PTRO termasuk salah satu saham sektor pertambangan yang memiliki karakteristik volatilitas yang cukup tinggi
             sehingga menarik untuk dianalisis dari perspektif risiko investasi.
           </p>
@@ -285,7 +304,7 @@ export function Landing({ live, report, go }: { live: Live; report: Report | nul
       <Blend from="white" to="pale" />
 
       <section className="goal">
-        <div className="wrap">
+        <div className="wrap" data-show>
           <div className="goal-say">
             <h2>Tujuan proyek</h2>
             <p>
@@ -300,17 +319,17 @@ export function Landing({ live, report, go }: { live: Live; report: Report | nul
       <Blend from="pale" to="white" />
 
       <section className="wrap work">
-        <h2>Alur analisis</h2>
-        <p>
+        <h2 data-show>Alur analisis</h2>
+        <p data-show>
           Data historis PTRO diperoleh dari Yahoo Finance, kemudian dilakukan Exploratory Data Analysis (EDA), feature
           engineering, training model LSTM, evaluasi performa model, dan forecasting volatilitas.
         </p>
-        <ol className="flow-strip">
+        <ol className="flow-strip" data-show>
           {FLOW.map((name) => (
             <li key={name}>{name}</li>
           ))}
         </ol>
-        <div className="data-side">
+        <div className="data-side" data-show>
           <h2>Dataset</h2>
           <img className="photo" src={pusatOperasi} alt="Pusat operasi jarak jauh Petrosea memantau data tambang" width={1500} height={775} loading="lazy" />
         </div>
@@ -321,8 +340,8 @@ export function Landing({ live, report, go }: { live: Live; report: Report | nul
 
       <section className="features">
         <div className="wrap">
-          <h2>Fitur aplikasi</h2>
-          <ul>
+          <h2 data-show>Fitur aplikasi</h2>
+          <ul data-show>
             {FEATURES.map((f) => (
               <li key={f.page}>
                 <a {...visit(f.page, go)}>

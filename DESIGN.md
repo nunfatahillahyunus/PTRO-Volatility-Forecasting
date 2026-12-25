@@ -66,7 +66,7 @@ Ringkasan is an old exchange board (`src/Landing.tsx`, `src/landing.css`).
 - Flaps: the title is 2 rows of 16, or 4 rows of 11 on phones. The hinge line appears only on large flaps, because it strikes through small figures.
 - Board: one flap per month since 2015, showing mean 21-day volatility. Phones hide the figures; tapping a flap reads it out.
 - Navigation: Astryx `TopNav`, with a drawer on narrow screens.
-- Motion: flaps turn once on load, 420ms, 28ms apart. The t+1 flaps turn when the model answers. Reduced motion shows them in place.
+- Motion: flaps turn once on load, 420ms, 28ms apart. The t+1 flaps turn when the model answers. As each block scrolls into view, once: text rises, photos open downward, the seven steps flip in order, feature rows enter from the left. Reduced motion shows everything in place.
 - Copy: only facts the project already states.
 
 ## Do's and Don'ts
