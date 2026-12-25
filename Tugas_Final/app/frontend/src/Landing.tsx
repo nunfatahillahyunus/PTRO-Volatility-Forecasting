@@ -3,11 +3,13 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 
 import { hrefFor, type Live, type Page, type Report, type Risk } from './bridge';
-import { f4, fDate, fPct, RISK, strata, type Stratum } from './format';
+import { LineChart } from './charts';
+import { f0, f4, fDate, fPct, RISK, strata, type Stratum } from './format';
 import batubara from './photos/batubara.webp';
 import pusatOperasi from './photos/pusat-operasi.webp';
 import tambang from './photos/tambang.webp';
 import truk from './photos/truk.webp';
+import { Legend } from './ui';
 import { LoadError } from './Verdict';
 
 export type Go = (page: Page) => void;
@@ -189,6 +191,129 @@ function Next({ live }: { live: Live }) {
   );
 }
 
+/* ---------- PTRO saat ini ---------- */
+
+const YEAR = 252; // hari bursa
+const MONTH = 21;
+
+function Now({ live, board }: { live: Live; board: BoardData | null }) {
+  const { market } = live;
+  const year = useMemo(
+    () =>
+      market && {
+        dates: market.prices.dates.slice(-YEAR),
+        series: [{ name: 'Penutupan', color: 'var(--green)', values: market.prices.close.slice(-YEAR) }],
+      },
+    [market],
+  );
+  if (!market || !year)
+    return (
+      <p>
+        {live.error
+          ? 'Harga terbaru belum bisa diambil. Tekan “Coba lagi” di bagian atas halaman.'
+          : 'Mengambil harga terbaru dari Yahoo Finance.'}
+      </p>
+    );
+
+  const { dates, close, high, low } = market.prices;
+  const price = close[close.length - 1];
+  const change = (price / close[close.length - 1 - MONTH] - 1) * 100;
+  const vol = market.volatility.values;
+  const now = vol[vol.length - 1];
+  const calmer = (vol.filter((v) => v < now).length / vol.length) * 100;
+  const months = [...(board?.cells.values() ?? [])].sort((a, b) => a.value - b.value);
+  const rows = [
+    ['Rentang harga 1 tahun', `Rp${f0(Math.min(...low.slice(-YEAR)))} sampai Rp${f0(Math.max(...high.slice(-YEAR)))}`],
+    ['Volatilitas 21 hari', `${f4(now)}, lebih tinggi dari ${f0(calmer)}% hari sejak 2015`],
+  ];
+  if (months.length) {
+    const [calm, wild] = [months[0], months[months.length - 1]];
+    rows.push(
+      ['Bulan paling bergejolak', `${wild.name} (${f4(wild.value)})`],
+      ['Bulan paling tenang', `${calm.name} (${f4(calm.value)})`],
+    );
+  }
+  return (
+    <>
+      <p className="big" data-show>
+        PTRO ditutup di Rp{f0(price)} pada <span className="nowrap">{fDate(dates[dates.length - 1])}</span>, {change < 0 ? 'turun' : 'naik'} {fPct(change)}{' '}
+        dalam <span className="nowrap">{MONTH} hari bursa</span>.
+      </p>
+      <LineChart dates={year.dates} series={year.series} fmt={f0} height={260} label="Harga penutupan PTRO satu tahun terakhir" />
+      <Facts rows={rows} />
+    </>
+  );
+}
+
+/* ---------- Arti kelas risiko ---------- */
+
+/** Porsi hari bursa mengikuti batas persentil P25, P75, dan P95. */
+const SHARE: Record<Risk, number> = { low: 25, medium: 50, high: 20, extreme: 5 };
+
+function Levels({ layers, now }: { layers: Stratum[]; now?: Risk }) {
+  return (
+    <ol className="levels" data-show>
+      {[...layers].reverse().map((l) => (
+        <li key={l.risk}>
+          <span className={`level-flap flap-${l.risk}`}>{SHARE[l.risk]}%</span>
+          <div>
+            <b>{RISK[l.risk].name}</b>
+            <p>{RISK[l.risk].note}</p>
+          </div>
+          <span className="level-range">
+            {l.range}
+            {now === l.risk && <em>Prediksi t+1 di sini</em>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ---------- Seberapa dekat prediksinya ---------- */
+
+const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+
+function Accuracy({ report }: { report: Report }) {
+  const { series, mae, naive } = useMemo(() => {
+    const [min, max] = report.volRange;
+    const { actual, pred } = report.test;
+    const real = (v: number[]) => v.map((x) => min + x * (max - min));
+    // Pembanding: volatilitas terakhir yang diketahui saat prediksi dibuat dianggap tidak berubah.
+    const known = report.series.X_stdt.slice(-actual.length - 1, -1);
+    const miss = (guess: number[]) => mean(actual.map((a, i) => Math.abs(a - guess[i]))) * (max - min);
+    return {
+      series: [
+        { name: 'Aktual', color: 'var(--green)', values: real(actual) },
+        { name: 'Prediksi', color: 'var(--rust)', values: real(pred) },
+      ],
+      mae: miss(pred),
+      naive: miss(known),
+    };
+  }, [report]);
+  return (
+    <>
+      <p className="big" data-show>
+        Pada {f0(report.test.actual.length)} hari data uji, prediksi LSTM rata-rata meleset {f4(mae)} dari volatilitas sebenarnya.
+      </p>
+      <p data-show>
+        Sebagai pembanding, menganggap volatilitas tidak berubah dari hari terakhir meleset {f4(naive)}. Jadi gunakan prediksi
+        ini sebagai gambaran tingkat risiko, bukan angka pasti.
+      </p>
+      <div>
+        <Legend series={series} />
+        <LineChart
+          dates={report.test.dates}
+          series={series}
+          fmt={f4}
+          height={300}
+          label="Volatilitas aktual dan prediksi LSTM pada data uji"
+        />
+      </div>
+    </>
+  );
+}
+
 /* ---------- Isi: semuanya dari halaman Ringkasan yang sudah ada ---------- */
 
 const PROFILE = [
@@ -234,7 +359,7 @@ function Blend({ from, to }: Record<'from' | 'to', 'green' | 'pale' | 'white'>) 
 }
 
 /** Menandai blok [data-show] saat masuk layar, sekali saja; geraknya diatur di landing.css. */
-function useShowOnScroll() {
+function useShowOnScroll(ready: string) {
   useEffect(() => {
     const seen = new IntersectionObserver(
       (entries) => {
@@ -246,14 +371,15 @@ function useShowOnScroll() {
       },
       { rootMargin: '0px 0px -15% 0px' },
     );
-    document.querySelectorAll('[data-show]').forEach((el) => seen.observe(el));
+    document.querySelectorAll('[data-show]:not([data-seen])').forEach((el) => seen.observe(el));
     return () => seen.disconnect();
-  }, []);
+    // Bagian yang menunggu data baru ada setelah datanya tiba.
+  }, [ready]);
 }
 
 export function Landing({ live, report, go }: { live: Live; report: Report | null; go: Go }) {
   const board = useBoard(live, report);
-  useShowOnScroll();
+  useShowOnScroll(`${!!live.market} ${!!report}`);
   return (
     <>
       <section className="hero">
@@ -281,7 +407,45 @@ export function Landing({ live, report, go }: { live: Live; report: Report | nul
         <Board board={board} />
       </section>
 
-      <Blend from="green" to="white" />
+      <Blend from="green" to="pale" />
+
+      <section className="pale">
+        <div className="wrap split">
+          <h2 data-show>PTRO saat ini</h2>
+          <div className="split-main">
+            <Now live={live} board={board} />
+          </div>
+        </div>
+      </section>
+
+      <Blend from="pale" to="white" />
+
+      <section className="wrap split">
+        <div className="split-side">
+          <h2 data-show>Arti kelas risiko</h2>
+          <p data-show>
+            Batasnya memakai persentil volatilitas PTRO sendiri. Persentase menunjukkan porsi hari bursa sejak 2015 di tiap kelas.
+          </p>
+        </div>
+        {board && <Levels layers={board.layers} now={live.forecast?.risk} />}
+      </section>
+
+      <Blend from="white" to="pale" />
+
+      <section className="goal">
+        <div className="wrap" data-show>
+          <div className="goal-say">
+            <h2>Tujuan proyek</h2>
+            <p>
+              Membangun model LSTM untuk memprediksi volatilitas saham PTRO berdasarkan data historis, sehingga dapat membantu
+              investor memahami tingkat risiko pasar secara lebih terukur.
+            </p>
+          </div>
+          <img className="photo" src={batubara} alt="Alat berat Petrosea di timbunan batu bara" width={726} height={500} loading="lazy" />
+        </div>
+      </section>
+
+      <Blend from="pale" to="white" />
 
       <section className="wrap about">
         <div className="about-side" data-show>
@@ -303,16 +467,10 @@ export function Landing({ live, report, go }: { live: Live; report: Report | nul
 
       <Blend from="white" to="pale" />
 
-      <section className="goal">
-        <div className="wrap" data-show>
-          <div className="goal-say">
-            <h2>Tujuan proyek</h2>
-            <p>
-              Membangun model LSTM untuk memprediksi volatilitas saham PTRO berdasarkan data historis, sehingga dapat membantu
-              investor memahami tingkat risiko pasar secara lebih terukur.
-            </p>
-          </div>
-          <img className="photo" src={batubara} alt="Alat berat Petrosea di timbunan batu bara" width={726} height={500} loading="lazy" />
+      <section className="pale">
+        <div className="wrap split">
+          <h2 data-show>Seberapa dekat prediksinya</h2>
+          <div className="split-main">{report && <Accuracy report={report} />}</div>
         </div>
       </section>
 

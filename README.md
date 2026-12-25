@@ -30,7 +30,7 @@ PTRO is a mining-sector stock with volatile price movements, which makes it a us
 
 | Page | What it shows |
 |---|---|
-| **Ringkasan** (Overview) | Latest forecast, monthly volatility since 2015, project background |
+| **Ringkasan** (Overview) | Latest forecast, monthly volatility since 2015, current price, risk class guide, model accuracy, project background |
 | **Prakiraan** (Forecast) | Next volatility estimate, risk class, and recent history |
 | **Data saham** (Stock data) | Historical prices, 21-day moving average, volume, returns |
 | **EDA** | Return and volatility analysis, distributions, correlation, dataset split |

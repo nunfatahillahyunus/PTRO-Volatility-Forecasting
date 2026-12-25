@@ -71,7 +71,6 @@ export function App() {
       <AppShell
         key="landing"
         variant="wash"
-        height="auto"
         topNav={
           <TopNav
             label="Navigasi utama"
