@@ -67,7 +67,9 @@ Ringkasan is an old exchange board (`src/Landing.tsx`, `src/landing.css`).
 - Board: one flap per month since 2015, showing mean 21-day volatility. Phones hide the figures; tapping a flap reads it out.
 - Navigation: Astryx `TopNav`, with a drawer on narrow screens.
 - Motion: flaps turn once on load, 420ms, 28ms apart. The t+1 flaps turn when the model answers. As each block scrolls into view, once: text rises, photos open downward, the seven steps flip in order, feature rows enter from the left. Reduced motion shows everything in place.
-- Copy: only facts the project already states.
+- Data sections: current price and volatility, risk class meanings, and test-set accuracy. Every figure is computed from the live or stored data; accuracy is always shown next to the naive baseline.
+- Scrolling: Streamlit embeds the app with `scrolling="no"`, so pages must scroll inside the `AppShell` content area. A page that scrolls the document cannot be moved by touch.
+- Copy: only facts the project states or its data shows.
 
 ## Do's and Don'ts
 - Do keep risk tints out of decoration.
