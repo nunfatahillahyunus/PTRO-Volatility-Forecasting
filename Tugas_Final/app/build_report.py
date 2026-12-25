@@ -37,6 +37,21 @@ seq, known = make_windows(*scaler_X.inverse_transform(test[["X_lr", "X_stdt"]]).
 actual = test["Y"].values[TIME_STEPS - 1:]  # Y sudah berisi volatilitas t+1
 pred = to_volatility(load_lstm().predict(seq, verbose=0), known) * scaler_Y.scale_[0] + scaler_Y.min_[0]
 
+# Pembanding tanpa LSTM; konstanta adalah median rasio data latih.
+def split_values(name):
+    x = scaler_X.inverse_transform(frames[name][["X_lr", "X_stdt"]])
+    return make_windows(x[:, 0], x[:, 1])[1], scaler_Y.inverse_transform(frames[name][["Y"]])[TIME_STEPS - 1:, 0]
+
+
+train_known, train_next = split_values("train")
+to_scaled = lambda v: v * scaler_Y.scale_[0] + scaler_Y.min_[0]
+guesses = {
+    "lstm": pred,
+    "constant": to_scaled(known * np.median(train_next / train_known)),
+    "known": to_scaled(known),
+    "today": test["X_stdt"].values[TIME_STEPS - 1:],
+}
+
 history = json.loads((BASE / "training_history.json").read_text())
 loss = [list(pair) for pair in zip(history["loss"], history["val_loss"])]
 
@@ -51,6 +66,8 @@ report = {
     "stats": {k: {c: r4([f[c].mean(), f[c].std(), f[c].median()]) for c in COLS} for k, f in frames.items()},
     "test": {"dates": dates[-len(actual):], "actual": r4(actual), "pred": r4(pred)},
     "loss": loss,
+    "compare": {k: {"mae": round(float(np.abs(g - actual).mean()), 4),
+                    "rmse": round(float(np.sqrt(((g - actual) ** 2).mean())), 4)} for k, g in guesses.items()},
     "mae": round(float(np.abs(pred - actual).mean()), 4),
     "rmse": round(float(np.sqrt(((pred - actual) ** 2).mean())), 4),
 }

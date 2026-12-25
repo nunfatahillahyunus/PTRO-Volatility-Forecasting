@@ -1,9 +1,9 @@
 import { defineTheme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral';
 
-const sans = 'Archivo Variable';
+const sans = 'Sofia Sans Variable';
 
-/** Hijau Petrosea di atas abu mineral. Hanya mode terang. */
+/** Papan hijau Petrosea di atas putih. Hanya mode terang. */
 export const theme = defineTheme({
   name: 'ptro',
   extends: neutralTheme,
@@ -13,19 +13,19 @@ export const theme = defineTheme({
   },
   radius: { base: 3, multiplier: 1 },
   tokens: {
-    '--color-accent': '#0B5D47',
-    '--color-text-accent': '#0B5D47',
-    '--color-icon-accent': '#0B5D47',
+    '--color-accent': '#0A5D46',
+    '--color-text-accent': '#0A5D46',
+    '--color-icon-accent': '#0A5D46',
     '--color-on-accent': '#FFFFFF',
-    '--color-accent-muted': '#0B5D471A',
-    '--color-background-body': '#EDF1EF',
+    '--color-accent-muted': '#0A5D461A',
+    '--color-background-body': '#FFFFFF',
     '--color-background-surface': '#FFFFFF',
     '--color-background-card': '#FFFFFF',
-    '--color-background-muted': '#E3E9E6',
-    '--color-text-primary': '#13211C',
-    '--color-text-secondary': '#4A5A54',
-    '--color-border': '#13211C1F',
-    '--color-border-emphasized': '#13211C40',
-    '--color-skeleton': '#D3DCD8',
+    '--color-background-muted': '#E3F3EA',
+    '--color-text-primary': '#062E23',
+    '--color-text-secondary': '#3D6456',
+    '--color-border': '#062E2333',
+    '--color-border-emphasized': '#062E2359',
+    '--color-skeleton': '#CFE3D8',
   },
 });

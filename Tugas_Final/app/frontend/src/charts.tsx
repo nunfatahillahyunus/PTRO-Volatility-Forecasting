@@ -149,7 +149,7 @@ export function LineChart({
   const [ref, width] = useWidth();
   const clip = useId();
   const compact = width < 560;
-  const m = { top: 12, right: layers && !compact ? 148 : 12, bottom: 28, left: compact ? 48 : 60 };
+  const m = { top: 12, right: layers && !compact ? 148 : 12, bottom: 28, left: 60 };
   const right = width - m.right;
   const bottom = height - m.bottom;
 
@@ -216,7 +216,8 @@ export function LineChart({
               const mid = (top + base) / 2;
               return (
                 <g key={l.risk} className={`layer layer-${l.risk}`}>
-                  <rect x={m.left} y={top} width={width - m.left} height={base - top} />
+                  <rect x={m.left} y={top} width={right - m.left} height={base - top} />
+                  {!compact && <rect className="layer-tab" x={right + 4} y={top + 1} width={width - right - 4} height={Math.max(0, base - top - 2)} rx={3} />}
                   {!compact && base - top > 34 && (
                     <text x={right + 14} y={mid}>
                       <tspan className="layer-name" x={right + 14} dy="-0.25em">

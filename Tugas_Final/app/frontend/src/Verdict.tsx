@@ -1,22 +1,13 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Skeleton } from '@astryxdesign/core/Skeleton';
-import { Text } from '@astryxdesign/core/Text';
 import { ArrowClockwise, Gauge, ShieldCheck, Warning, WarningOctagon } from '@phosphor-icons/react';
-import { useMemo } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { retry, type Live, type Risk } from './bridge';
-import { LineChart } from './charts';
-import { f4, fDate, fPct, PLACE, RISK, strata } from './format';
+import { retry, type Forecast, type Live } from './bridge';
+import { f4, fDate, fPct, PLACE, RISK } from './format';
+import { Band } from './ui';
 
 const ICON = { low: ShieldCheck, medium: Gauge, high: Warning, extreme: WarningOctagon };
-
-export function RiskIcon({ risk, size = 20 }: { risk: Risk; size?: number }) {
-  const Glyph = ICON[risk];
-  return <Glyph size={size} weight="fill" className={`risk-ink-${risk}`} aria-hidden />;
-}
 
 export function LoadError({ error }: { error: Live['error'] }) {
   if (!error) return null;
@@ -35,15 +26,10 @@ export function LoadError({ error }: { error: Live['error'] }) {
   );
 }
 
-/** Putusan risiko dan bacaan volatilitas di atas lapisan risiko PTRO sendiri. */
-export function Verdict({ live, window = 126, height = 380 }: { live: Live; window?: number; height?: number }) {
+/** Kepala halaman Prakiraan: kelas risiko sebagai kalimat, angkanya di keping. */
+export function Verdict({ live }: { live: Live }) {
   const { market, forecast, error } = live;
-  const vol = market?.volatility;
-  const layers = useMemo(() => (vol ? strata(vol.percentiles) : undefined), [vol]);
-  const recent = useMemo(
-    () => vol && { dates: vol.dates.slice(-window), values: vol.values.slice(-window) },
-    [vol, window],
-  );
+  const Glyph = forecast && ICON[forecast.risk];
   // Di bawah 0,05% kedua angka tampil sama sampai empat desimal.
   const change =
     forecast &&
@@ -52,68 +38,107 @@ export function Verdict({ live, window = 126, height = 380 }: { live: Live; wind
       : `${forecast.changePct > 0 ? 'naik' : 'turun'} ${fPct(forecast.changePct)} dari`);
 
   return (
-    <section className="verdict">
-      <div className="verdict-text" aria-live="polite">
-        {forecast ? (
-          <div className="arrive">
-            <Heading level={1} type="display-3">
-              <span className="verdict-line">
-                <RiskIcon risk={forecast.risk} size={34} />
-                {RISK[forecast.risk].name} untuk hari bursa berikutnya
-              </span>
-            </Heading>
-            <Text as="p" size="lg">
-              LSTM memperkirakan volatilitas 21 hari PTRO sebesar <b>{f4(forecast.predicted)}</b>, {change}{' '}
-              <b>{f4(forecast.latest)}</b> pada {fDate(forecast.date)}. Nilai ini berada {PLACE[forecast.risk]} dari
-              riwayatnya sendiri sejak 2015. {RISK[forecast.risk].note}
-            </Text>
-          </div>
+    <Band
+      title="Prakiraan"
+      readout={{
+        name: 'Prediksi volatilitas t+1',
+        value: forecast ? f4(forecast.predicted) : undefined,
+        risk: forecast?.risk,
+        note: forecast ? (
+          <>
+            {change![0].toUpperCase() + change!.slice(1)} {f4(forecast.latest)} pada {fDate(forecast.date)}.
+          </>
         ) : error ? (
-          <>
-            <Heading level={1} type="display-3">
-              Prediksi volatilitas PTRO belum tersedia
-            </Heading>
-            <LoadError error={error} />
-          </>
+          'Belum tersedia.'
+        ) : market ? (
+          'Model sedang menghitung prediksi.'
         ) : (
-          <>
-            <Heading level={1} type="display-3">
-              {market ? 'Menghitung prediksi volatilitas PTRO' : 'Mengambil data PTRO dari Yahoo Finance'}
-            </Heading>
-            <div aria-hidden className="verdict-wait">
-              <Skeleton height={18} />
-              <Skeleton height={18} width="70%" index={1} />
-            </div>
-          </>
-        )}
-      </div>
-      {!(error === 'market') && (
-        <Card>
-          {recent && layers ? (
-            <>
-              <LineChart
-                dates={recent.dates}
-                series={[{ name: 'Volatilitas 21 hari', color: 'var(--series-1)', values: recent.values }]}
-                layers={layers}
-                marker={
-                  forecast
-                    ? { value: forecast.predicted, from: forecast.latest, name: `t+1: ${f4(forecast.predicted)}` }
-                    : undefined
-                }
-                fmt={f4}
-                height={height}
-                label="Volatilitas 21 hari PTRO di atas lapisan risiko, dengan prediksi t+1"
-              />
-              <Text as="p" type="supporting" color="secondary">
-                Volatilitas 21 hari, {recent.dates.length} hari bursa terakhir. Batas lapisan adalah persentil P25, P75, dan
-                P95 dari seluruh riwayat.
-              </Text>
-            </>
-          ) : (
-            <Skeleton height={height + 26} />
-          )}
-        </Card>
+          'Mengambil harga terbaru dari Yahoo Finance.'
+        ),
+      }}
+    >
+      {forecast && Glyph ? (
+        <>
+          <p className="verdict">
+            <Glyph weight="fill" aria-hidden /> {RISK[forecast.risk].name} untuk hari bursa berikutnya
+          </p>
+          <p>
+            Angka ini berada {PLACE[forecast.risk]} dari riwayat volatilitas PTRO sendiri sejak 2015.{' '}
+            {RISK[forecast.risk].note}
+          </p>
+        </>
+      ) : error ? (
+        <LoadError error={error} />
+      ) : (
+        <p>Volatilitas 21 hari PTRO untuk hari bursa berikutnya, dibandingkan dengan riwayatnya sendiri sejak 2015.</p>
       )}
-    </section>
+    </Band>
+  );
+}
+
+const pct1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ret = (v: number) => pct1.format(Math.round(v * 1000) / 10 + 0); // + 0 membuang tanda pada -0
+const n3 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** Jendela 21 return: satu keluar besok, 20 tetap, satu belum diketahui. */
+export function Window({ forecast }: { forecast: Forecast }) {
+  const { dates, values } = forecast.returns;
+  const [at, setAt] = useState<number | null>(null);
+  const say = (i: number): ReactNode =>
+    i === values.length ? (
+      'Hari bursa berikutnya: belum diketahui'
+    ) : (
+      <>
+        <b>{fDate(dates[i])}</b>: return {ret(values[i])}%{i === 0 && ', tidak dihitung lagi besok'}
+      </>
+    );
+  return (
+    <>
+      <div className="window">
+        <p className="window-at" aria-live="polite">
+          {at === null ? 'Return harian PTRO, dalam persen' : say(at)}
+        </p>
+        <ol onPointerLeave={() => setAt(null)}>
+          {[...values, null].map((v, i) => (
+            <li
+              key={i}
+              className={i === 0 ? 'cell cell-out' : v === null ? 'cell cell-next' : 'cell'}
+              onPointerEnter={() => setAt(i)}
+              onPointerDown={() => setAt(i)}
+            >
+              <span aria-hidden>{v === null ? '?' : ret(v)}</span>
+              <span className="sr">{say(i)}</span>
+            </li>
+          ))}
+        </ol>
+        <ul className="legend">
+          <li>
+            <span className="cell cell-out" /> Keluar dari hitungan besok
+          </li>
+          <li>
+            <span className="cell" /> 20 return yang sudah diketahui
+          </li>
+          <li>
+            <span className="cell cell-next" /> Return besok
+          </li>
+        </ul>
+      </div>
+      <dl className="sum">
+        <div>
+          <dt>Simpangan baku 20 return</dt>
+          <dd>{f4(forecast.known)}</dd>
+        </div>
+        <span aria-label="dikali">×</span>
+        <div>
+          <dt>Koreksi dari LSTM</dt>
+          <dd>{n3.format(forecast.predicted / forecast.known)}</dd>
+        </div>
+        <span aria-label="sama dengan">=</span>
+        <div className="sum-end">
+          <dt>Prediksi t+1</dt>
+          <dd>{f4(forecast.predicted)}</dd>
+        </div>
+      </dl>
+    </>
   );
 }

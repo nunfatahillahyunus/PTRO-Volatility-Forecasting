@@ -1,40 +1,77 @@
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { ChartLine, Table as TableIcon } from '@phosphor-icons/react';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
+import type { Risk } from './bridge';
 import { fDate } from './format';
 import type { Series } from './charts';
 
-export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+/** Angka di keping papan; kosong selama data belum datang, lalu berputar sekali. */
+export function Digits({ value, blank = 6, risk }: { value?: string; blank?: number; risk?: Risk }) {
   return (
-    <header className="page-head">
-      <Heading level={1}>{title}</Heading>
-      {children && (
-        <Text as="p" color="secondary">
-          {children}
-        </Text>
-      )}
+    <p className="digits">
+      <span className="sr">{value}</span>
+      {[...(value ?? ' '.repeat(blank))].map((d, i) => (
+        <span
+          key={`${i}${d}`}
+          aria-hidden
+          className={['flap', risk && `flap-${risk}`, (d === ',' || d === '.') && 'flap-point'].filter(Boolean).join(' ')}
+          style={{ '--turn': i * 2 } as CSSProperties}
+        >
+          {d}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Kepala halaman: judul dalam keping, penjelasan, dan satu bacaan utama di kanan. */
+export function Band({
+  title,
+  children,
+  readout,
+}: {
+  title: string;
+  children: ReactNode;
+  readout: { name: string; value?: string; blank?: number; risk?: Risk; note?: ReactNode };
+}) {
+  return (
+    <header className="band">
+      <div className="band-say">
+        <h1>
+          <span className="sr">{title}</span>
+          {title.split(' ').map((word) => (
+            <span key={word} aria-hidden className="word">
+              {[...word.toUpperCase()].map((ch, i) => (
+                <span key={i} className="flap">
+                  {ch}
+                </span>
+              ))}
+            </span>
+          ))}
+        </h1>
+        {children}
+      </div>
+      <div className="readout-main" aria-live="polite">
+        <p className="readout-name">{readout.name}</p>
+        <Digits value={readout.value} blank={readout.blank} risk={readout.risk} />
+        <p>{readout.note}</p>
+      </div>
     </header>
   );
 }
 
-export function Block({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
+export function Block({ title, note, busy, children }: { title: string; note?: ReactNode; busy?: boolean; children: ReactNode }) {
   return (
-    <section className="block">
+    <section className="block" aria-busy={busy}>
       <div className="block-head">
-        <Heading level={2}>{title}</Heading>
-        {note && (
-          <Text as="p" color="secondary">
-            {note}
-          </Text>
-        )}
+        <h2>{title}</h2>
+        {note && <p>{note}</p>}
       </div>
-      {children}
+      <div className="block-main">{children}</div>
     </section>
   );
 }
@@ -87,16 +124,9 @@ export function ChartPanel({
         .reverse()
     : [];
   return (
-    <section className="block">
-      <div className="block-head block-head-split">
-        <div>
-          <Heading level={2}>{title}</Heading>
-          {note && (
-            <Text as="p" color="secondary">
-              {note}
-            </Text>
-          )}
-        </div>
+    <Block title={title} note={note}>
+      <div className="tools">
+        <Legend series={series} />
         <div className="controls">
           {controls}
           <Button
@@ -108,37 +138,29 @@ export function ChartPanel({
           />
         </div>
       </div>
-      <Card>
-        {series.length > 1 && <Legend series={series} />}
-        {asTable ? (
-          <>
-            <Table
-              data={rows}
-              idKey="x"
-              density="compact"
-              columns={[{ key: 'x', header: head }, ...series.map((s) => ({ key: s.name, header: s.name, align: 'end' as const }))]}
-            />
-            <Text type="supporting" color="secondary" as="p">
-              {Math.min(ROWS, labels.length)} baris terakhir dari {labels.length.toLocaleString('id-ID')} dalam rentang ini.
-            </Text>
-          </>
-        ) : (
-          children
-        )}
-      </Card>
-    </section>
+      {asTable ? (
+        <>
+          <Table
+            data={rows}
+            idKey="x"
+            density="compact"
+            columns={[{ key: 'x', header: head }, ...series.map((s) => ({ key: s.name, header: s.name, align: 'end' as const }))]}
+          />
+          <Text type="supporting" color="secondary" as="p">
+            {Math.min(ROWS, labels.length)} baris terakhir dari {labels.length.toLocaleString('id-ID')} dalam rentang ini.
+          </Text>
+        </>
+      ) : (
+        children
+      )}
+    </Block>
   );
 }
 
 export function Pending({ height, title }: { height: number; title: string }) {
   return (
-    <section className="block" aria-busy="true">
-      <div className="block-head">
-        <Heading level={2}>{title}</Heading>
-      </div>
-      <Card>
-        <Skeleton height={height} />
-      </Card>
-    </section>
+    <Block title={title} busy>
+      <Skeleton height={height} />
+    </Block>
   );
 }

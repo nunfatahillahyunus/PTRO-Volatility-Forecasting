@@ -11,13 +11,13 @@ Mode: operate. Unattended run: the owner asked for no questions, so the directio
 
 Job: read tomorrow's volatility risk for PTRO, then check how the number was made. Constraints: Streamlit entrypoint, Astryx components, Yahoo data may be slow or fail.
 
-Grounded candidates considered: 1 IDX trading board, 2 seismogram, 3 BMKG warning levels, 4 geological survey sheet, 5 tide table, 6 annual report, 7 open-pit bench section.
+The owner asked for these pages to leave the first design and follow the landing page. The world is inherited, so no new direction was drawn.
 
 ## Direction contract
 
-THESIS: Volatility is a depth reading in PTRO's own ground. Refuses the row of four stat cards over a dark neon chart.
-OWN-WORLD: Petrosea-green rail, cool mineral grey ground, white work areas; four strata tints (sage, sand, clay, iron) used only for risk; Archivo, widened for headings; tabular figures.
-STORY: The visitor reads the risk class in a sentence, sees where the forecast sits between P25, P75 and P95, then follows the method pages to check it.
-FIRST VIEWPORT: Rail left. Headline sentence naming the risk class, one supporting sentence with the values. Below, full-width volatility chart drawn over the four strata, ending in the t+1 marker; strata names and thresholds sit at the right edge.
-FORM: open-pit bench section, position 7, seed:1c0e49773203b277. Signature move: the strata behind every volatility reading.
+THESIS: The data pages are the desk beside the exchange board. Refuses the side rail and stacked white cards.
+OWN-WORLD: The landing's board green, flaps, lime and straight gradients; Sofia Sans, with Extra Condensed for flaps and headings; white and mist grounds, ruled tables, no cards.
+STORY: The visitor reads the risk class, sees it on the recent chart, then sees exactly which 21 returns produce the number.
+FIRST VIEWPORT: Green band with the title in flaps, the risk as a sentence, the t+1 digits at the right in the color of their class; the recent chart starts below the gradient.
+FORM: extension of the landing's exchange board, seed: none (pinned), "desain selain desain landing pagenya masih ikuti desain awal". Signature: the window of 21 returns, one leaving, one unknown.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

@@ -106,4 +106,7 @@ def forecast_payload(ptro):
         "predicted": predicted,
         "changePct": (predicted - latest) / latest * 100,
         "risk": risk,
+        # Bahan perhitungan, ditampilkan di halaman Prakiraan.
+        "known": float(known[0]),
+        "returns": {"dates": _dates(recent.index), "values": _list(recent["X_lr"])},
     }

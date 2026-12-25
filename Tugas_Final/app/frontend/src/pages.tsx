@@ -1,20 +1,18 @@
-import { Badge } from '@astryxdesign/core/Badge';
-import { Card } from '@astryxdesign/core/Card';
 import { DateRangeInput } from '@astryxdesign/core/DateRangeInput';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { ArrowRight } from '@phosphor-icons/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 
 import type { Live, Report } from './bridge';
 import { DensityChart, Histogram, LineChart } from './charts';
-import { f0, f4, fDate, RISK, strata } from './format';
-import { Block, ChartPanel, Legend, PageHead, Pending } from './ui';
-import { LoadError, RiskIcon, Verdict } from './Verdict';
+import { f0, f4, fDate, fPct, strata } from './format';
+import { Levels } from './Landing';
+import { Band, Block, ChartPanel, Legend, Pending } from './ui';
+import { LoadError, Verdict, Window } from './Verdict';
 
 const C1 = 'var(--series-1)';
 const C2 = 'var(--series-2)';
@@ -50,18 +48,30 @@ function RangePicker({ value, onChange, label }: { value: RangeKey; onChange: (v
 export function StockData({ live }: { live: Live }) {
   const [range, setRange] = useState<RangeKey>('sejak2025');
   const p = live.market?.prices;
+  const [prev, last] = p?.close.slice(-2) ?? [];
   const head = (
-    <PageHead title="Data saham PTRO">
-      Harga harian dari Yahoo Finance sejak 2015. Hari tanpa transaksi tidak disertakan di halaman ini.
-    </PageHead>
+    <Band
+      title="Data saham"
+      readout={{
+        name: 'Harga penutupan, rupiah',
+        value: p && f0(last),
+        blank: 5,
+        note: p
+          ? `${last === prev ? 'Sama dengan' : `${last > prev ? 'Naik' : 'Turun'} ${fPct((last / prev - 1) * 100)} dari`} hari bursa sebelumnya, ${fDate(p.dates[p.dates.length - 1])}.`
+          : live.error === 'market'
+            ? 'Belum tersedia.'
+            : 'Mengambil harga terbaru dari Yahoo Finance.',
+      }}
+    >
+      <p>Harga harian PTRO dari Yahoo Finance sejak 2015. Hari tanpa transaksi tidak disertakan di halaman ini.</p>
+      {live.error === 'market' && <LoadError error="market" />}
+    </Band>
   );
   if (!p)
     return (
       <>
         {head}
-        {live.error === 'market' ? (
-          <LoadError error="market" />
-        ) : (
+        {live.error !== 'market' && (
           <>
             <Pending title="Harga penutupan dan MA21" height={360} />
             <Pending title="Lima hari terakhir" height={210} />
@@ -97,30 +107,26 @@ export function StockData({ live }: { live: Live }) {
         <LineChart dates={dates} series={price} fmt={f0} height={360} label="Harga penutupan dan MA21" />
       </ChartPanel>
       <Block title="Lima hari terakhir">
-        <Card>
-          <Table
-            data={tail.reverse()}
-            idKey="date"
-            density="compact"
-            hasHover
-            columns={[
-              { key: 'date', header: 'Tanggal' },
-              { key: 'open', header: 'Buka', align: 'end' },
-              { key: 'high', header: 'Tertinggi', align: 'end' },
-              { key: 'low', header: 'Terendah', align: 'end' },
-              { key: 'close', header: 'Tutup', align: 'end' },
-              { key: 'volume', header: 'Volume', align: 'end' },
-            ]}
-          />
-        </Card>
+        <Table
+          data={tail.reverse()}
+          idKey="date"
+          density="compact"
+          hasHover
+          columns={[
+            { key: 'date', header: 'Tanggal' },
+            { key: 'open', header: 'Buka', align: 'end' },
+            { key: 'high', header: 'Tertinggi', align: 'end' },
+            { key: 'low', header: 'Terendah', align: 'end' },
+            { key: 'close', header: 'Tutup', align: 'end' },
+            { key: 'volume', header: 'Volume', align: 'end' },
+          ]}
+        />
       </Block>
       <ChartPanel title="Log return" note="Perubahan logaritmik harga penutupan dari hari sebelumnya." series={ret} labels={p.dates} fmt={f4}>
         <LineChart dates={p.dates} series={ret} fmt={f4} height={280} label="Log return harian" />
       </ChartPanel>
       <Block title="Sebaran log return" note="Histogram 50 kelas dengan kurva kepadatan (KDE).">
-        <Card>
-          <Histogram {...live.market!.returns} label="Sebaran log return" />
-        </Card>
+        <Histogram {...live.market!.returns} label="Sebaran log return" />
       </Block>
       <ChartPanel title="Simpangan baku 21 hari" note="Ukuran volatilitas yang menjadi fitur dan target model." series={std} labels={p.dates} fmt={f4}>
         <LineChart dates={p.dates} series={std} fmt={f4} height={280} zero label="Simpangan baku 21 hari" />
@@ -179,57 +185,76 @@ export function Eda({ report }: { report: Report | null }) {
 
   return (
     <>
-      <PageHead title="Analisis data eksploratif">
-        Variabel penelitian, pembagian data, dan penskalaan sebelum data masuk ke model.
-      </PageHead>
+      <Band
+        title="EDA"
+        readout={{
+          name: 'Hari bursa yang dianalisis',
+          value: report ? f0(report.dates.length) : undefined,
+          blank: 5,
+          note: report && `${fDate(report.dates[0])} sampai ${fDate(report.dates[report.dates.length - 1])}.`,
+        }}
+      >
+        <p>
+          Exploratory Data Analysis (EDA): variabel penelitian, pembagian data, dan penskalaan sebelum data masuk ke model.
+        </p>
+      </Band>
       <Block title="Variabel penelitian">
-        <Card>
-          <Table
-            data={VARS.map(({ key, text, role }) => ({ key, text, role }))}
-            idKey="key"
-            columns={[
-              { key: 'key', header: 'Variabel', renderCell: (r) => SYMBOL[r.key] },
-              { key: 'text', header: 'Deskripsi' },
-              { key: 'role', header: 'Peran' },
-            ]}
-          />
-        </Card>
+        <Table
+          data={VARS.map(({ key, text, role }) => ({ key, text, role }))}
+          idKey="key"
+          columns={[
+            { key: 'key', header: 'Variabel', renderCell: (r) => SYMBOL[r.key] },
+            { key: 'text', header: 'Deskripsi' },
+            { key: 'role', header: 'Peran' },
+          ]}
+        />
       </Block>
       <Block
         title="Pembagian dataset"
-        note="Setiap sekuens memakai 21 hari sebagai masukan, jadi jumlah sekuens lebih sedikit 20 dari jumlah baris."
+        note="Urut waktu, tidak diacak. Setiap sekuens memakai 21 hari sebagai masukan, jadi jumlahnya 20 lebih sedikit dari jumlah baris."
       >
-        <Card>
-          <Table
-            data={SPLITS.map((s) => ({
-              name: SPLIT[s].name,
-              share: SPLIT[s].share,
-              rows: report ? f0(report.rows[s]) : '…',
-              seq: report ? f0(report.sequences[s]) : '…',
-              use: SPLIT[s].use,
-            }))}
-            idKey="name"
-            columns={[
-              { key: 'name', header: 'Dataset' },
-              { key: 'share', header: 'Porsi', align: 'end' },
-              { key: 'rows', header: 'Baris', align: 'end' },
-              { key: 'seq', header: 'Sekuens', align: 'end' },
-              { key: 'use', header: 'Kegunaan' },
-            ]}
-          />
-        </Card>
+        {report && (
+          <ol className="split-bar">
+            {SPLITS.map((s, i) => {
+              const from = SPLITS.slice(0, i).reduce((n, k) => n + report.rows[k], 0);
+              return (
+                <li key={s} style={{ '--share': report.rows[s] / report.dates.length, '--bar': SPLIT[s].color } as CSSProperties}>
+                  <b>{SPLIT[s].name}</b>
+                  <span>mulai {fDate(report.dates[from])}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <Table
+          data={SPLITS.map((s) => ({
+            name: SPLIT[s].name,
+            share: SPLIT[s].share,
+            rows: report ? f0(report.rows[s]) : '…',
+            seq: report ? f0(report.sequences[s]) : '…',
+            use: SPLIT[s].use,
+          }))}
+          idKey="name"
+          columns={[
+            { key: 'name', header: 'Dataset' },
+            { key: 'share', header: 'Porsi', align: 'end' },
+            { key: 'rows', header: 'Baris', align: 'end' },
+            { key: 'seq', header: 'Sekuens', align: 'end' },
+            { key: 'use', header: 'Kegunaan' },
+          ]}
+        />
       </Block>
       <Block title="Penskalaan Min-Max">
         <div className="formula-row">
           <div className="prose">
-            <Text as="p">
+            <p>
               Min-Max Scaling mengubah rentang data menjadi skala 0 sampai 1 sebelum masuk ke LSTM. Langkah ini penting
               karena neural network sangat sensitif terhadap skala data.
-            </Text>
-            <Text as="p">
+            </p>
+            <p>
               Tanpa penskalaan, variabel dengan rentang nilai besar dapat mendominasi pelatihan dan membuat model sulit
               belajar secara optimal.
-            </Text>
+            </p>
           </div>
           <div className="formula" role="math" aria-label="X scaled sama dengan X dikurangi X min, dibagi X max dikurangi X min">
             <Sym sub="scaled" />
@@ -246,52 +271,48 @@ export function Eda({ report }: { report: Report | null }) {
         </div>
       </Block>
       <Block title="Statistik deskriptif" note="Dihitung dari data yang sudah diskalakan.">
-        <Card>
-          {report ? (
-            <Table
-              data={SPLITS.flatMap((s) =>
-                VARS.map((v, i) => {
-                  const [mean, std, median] = report.stats[s][v.key].map(f4);
-                  return { id: s + v.key, set: i ? '' : SPLIT[s].name, key: v.key, mean, std, median };
-                }),
-              )}
-              idKey="id"
-              density="compact"
-              columns={[
-                { key: 'set', header: 'Dataset', renderCell: (r) => <Text weight="semibold">{r.set}</Text> },
-                { key: 'key', header: 'Variabel', renderCell: (r) => SYMBOL[r.key] },
-                { key: 'mean', header: 'Rata-rata', align: 'end' },
-                { key: 'std', header: 'Simpangan baku', align: 'end' },
-                { key: 'median', header: 'Median', align: 'end' },
-              ]}
-            />
-          ) : (
-            <Skeleton height={320} />
-          )}
-        </Card>
+        {report ? (
+          <Table
+            data={SPLITS.flatMap((s) =>
+              VARS.map((v, i) => {
+                const [mean, std, median] = report.stats[s][v.key].map(f4);
+                return { id: s + v.key, set: i ? '' : SPLIT[s].name, key: v.key, mean, std, median };
+              }),
+            )}
+            idKey="id"
+            density="compact"
+            columns={[
+              { key: 'set', header: 'Dataset', renderCell: (r) => <Text weight="semibold">{r.set}</Text> },
+              { key: 'key', header: 'Variabel', renderCell: (r) => SYMBOL[r.key] },
+              { key: 'mean', header: 'Rata-rata', align: 'end' },
+              { key: 'std', header: 'Simpangan baku', align: 'end' },
+              { key: 'median', header: 'Median', align: 'end' },
+            ]}
+          />
+        ) : (
+          <Skeleton height={320} />
+        )}
       </Block>
       <Block title="Deret waktu X dan Y" note="Nilai berskala. Warna menandai bagian dataset.">
-        <Card>
-          <Legend series={SPLITS.map((s) => SPLIT[s])} />
-          {panels ? (
-            panels.map((p) => (
-              <div key={p.key} className="multiple">
-                <Text weight="semibold">
-                  {SYMBOL[p.key]}: {p.chart}
-                </Text>
-                <LineChart
-                  dates={report!.dates}
-                  series={p.series}
-                  height={210}
-                  fmt={(v) => v.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
-                  label={`Deret waktu ${p.chart}, berskala`}
-                />
-              </div>
-            ))
-          ) : (
-            <Skeleton height={680} />
-          )}
-        </Card>
+        <Legend series={SPLITS.map((s) => SPLIT[s])} />
+        {panels ? (
+          panels.map((p) => (
+            <div key={p.key} className="multiple">
+              <Text weight="semibold">
+                {SYMBOL[p.key]}: {p.chart}
+              </Text>
+              <LineChart
+                dates={report!.dates}
+                series={p.series}
+                height={210}
+                fmt={(v) => v.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
+                label={`Deret waktu ${p.chart}, berskala`}
+              />
+            </div>
+          ))
+        ) : (
+          <Skeleton height={680} />
+        )}
       </Block>
     </>
   );
@@ -300,12 +321,55 @@ export function Eda({ report }: { report: Report | null }) {
 /* ---------- Model LSTM ---------- */
 
 const FLOW = [
-  ['Sekuens', '21 hari'],
+  ['Sekuens', '21 hari, 3 fitur'],
   ['LSTM', '128 unit'],
   ['Dropout', '0,2'],
-  ['Dense', '1 neuron'],
+  ['Dense', '1 neuron, menghasilkan koreksi'],
+  ['Dikalikan', 'Simpangan baku 20 return yang diketahui'],
   ['Prediksi', 'Volatilitas t+1'],
 ];
+
+const INPUTS = [
+  { name: <Sym sub="lr" />, text: 'Log return harian' },
+  { name: <>|<Sym sub="lr" />|</>, text: 'Besar log return, tanpa tanda naik atau turun' },
+  { name: <Sym sub="std,t" />, text: 'Volatilitas 21 hari pada waktu t' },
+];
+
+const GUESS = {
+  today: 'Sama dengan volatilitas hari ini',
+  known: 'Simpangan baku 20 return',
+  constant: '20 return dikali satu angka tetap',
+  lstm: '20 return dikali koreksi LSTM',
+} as const;
+
+/** MAE tiap cara menebak; batangnya memakai skala yang sama dan mulai dari nol. */
+function Compare({ data }: { data: Report['compare'] }) {
+  const keys = Object.keys(GUESS) as (keyof typeof GUESS)[];
+  const max = Math.max(...keys.map((k) => data[k].mae));
+  return (
+    <table className="compare">
+      <thead>
+        <tr>
+          <th scope="col">Cara menebak volatilitas besok</th>
+          <th scope="col">MAE</th>
+          <th scope="col">RMSE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {keys.map((k) => (
+          <tr key={k} className={k === 'lstm' ? 'compare-on' : undefined}>
+            <th scope="row">
+              {GUESS[k]}
+              <span className="compare-bar" style={{ width: `${(data[k].mae / max) * 100}%` }} />
+            </th>
+            <td>{f4(data[k].mae)}</td>
+            <td>{f4(data[k].rmse)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 const CONFIG = [
   ['Layer LSTM', '128 unit', 'Mempelajari pola deret waktu'],
@@ -332,40 +396,52 @@ export function Lstm({ report }: { report: Report | null }) {
   ];
   return (
     <>
-      <PageHead title="Model LSTM">
-        Long Short-Term Memory (LSTM) mempelajari pola temporal dari log return dan volatilitas 21 hari terakhir untuk
-        memprediksi volatilitas hari berikutnya. Dari 21 return pembentuk volatilitas besok, 20 sudah diketahui hari ini.
-        Model memprediksi koreksi terhadap simpangan baku 20 return itu.
-      </PageHead>
-      <Block title="Alur model">
+      <Band
+        title="Model LSTM"
+        readout={{
+          name: 'Rata-rata meleset (MAE) di data uji',
+          value: report ? f4(report.mae) : undefined,
+          note: 'Volatilitas berskala 0 sampai 1.',
+        }}
+      >
+        <p>
+          Long Short-Term Memory (LSTM) mempelajari pola log return dan volatilitas 21 hari terakhir untuk memprediksi
+          volatilitas hari berikutnya.
+        </p>
+      </Band>
+      <Block
+        title="Cara model memprediksi"
+        note="Volatilitas besok dihitung dari 21 return, dan 20 di antaranya sudah diketahui hari ini. LSTM hanya memprediksi koreksinya."
+      >
         <ol className="flow">
           {FLOW.map(([name, value]) => (
             <li key={name}>
-              <Text weight="semibold">{name}</Text>
-              <Text color="secondary">{value}</Text>
-              <ArrowRight className="flow-arrow" aria-hidden />
+              <b>{name}</b>
+              <span>{value}</span>
+              <ArrowRight className="flow-arrow" weight="bold" aria-hidden />
             </li>
           ))}
         </ol>
-        <MetadataList columns={3}>
-          <MetadataListItem label="Fitur masukan 1">{SYMBOL.X_lr} (log return dan besarnya)</MetadataListItem>
-          <MetadataListItem label="Fitur masukan 2">{SYMBOL.X_stdt} (volatilitas t)</MetadataListItem>
-          <MetadataListItem label="Target">{SYMBOL.Y} (volatilitas t+1)</MetadataListItem>
-        </MetadataList>
+        <dl className="inputs">
+          {INPUTS.map((f) => (
+            <div key={f.text}>
+              <dt>{f.name}</dt>
+              <dd>{f.text}</dd>
+            </div>
+          ))}
+        </dl>
       </Block>
       <Block title="Arsitektur dan konfigurasi">
-        <Card>
-          <Table
-            data={CONFIG}
-            idKey="part"
-            density="compact"
-            columns={[
-              { key: 'part', header: 'Komponen' },
-              { key: 'value', header: 'Konfigurasi' },
-              { key: 'role', header: 'Fungsi' },
-            ]}
-          />
-        </Card>
+        <Table
+          data={CONFIG}
+          idKey="part"
+          density="compact"
+          columns={[
+            { key: 'part', header: 'Komponen' },
+            { key: 'value', header: 'Konfigurasi' },
+            { key: 'role', header: 'Fungsi' },
+          ]}
+        />
       </Block>
       {report && loss && test ? (
         <>
@@ -377,14 +453,14 @@ export function Lstm({ report }: { report: Report | null }) {
             head="Epoch"
             fmt={n4}
           >
-            <LineChart epochs={epochs} series={loss} fmt={n4} height={300} zero label="Loss pelatihan dan validasi per epoch" />
+            <LineChart epochs={epochs} series={loss} fmt={n4} height={300} label="Loss pelatihan dan validasi per epoch" />
           </ChartPanel>
           <ChartPanel
             title="Aktual dan prediksi pada data uji"
             note={
               <>
                 Volatilitas berskala pada {f0(report.sequences.test)} sekuens uji. MAE <b>{f4(report.mae)}</b>, RMSE{' '}
-                <b>{f4(report.rmse)}</b>, dalam satuan skala 0 sampai 1.
+                <b>{f4(report.rmse)}</b>, dalam satuan skala 0 sampai 1. Lonjakan mendadak masih terlambat satu hari karena bergantung pada harga besok.
               </>
             }
             series={test}
@@ -399,6 +475,12 @@ export function Lstm({ report }: { report: Report | null }) {
               label="Volatilitas aktual dan prediksi pada data uji"
             />
           </ChartPanel>
+          <Block
+            title="Dibandingkan cara sederhana"
+            note="Makin pendek batangnya, makin dekat tebakannya. Sebagian besar ketepatan berasal dari 20 return yang sudah diketahui; koreksi LSTM setara dengan satu angka tetap."
+          >
+            <Compare data={report.compare} />
+          </Block>
         </>
       ) : (
         <>
@@ -413,16 +495,18 @@ export function Lstm({ report }: { report: Report | null }) {
 /* ---------- Prakiraan ---------- */
 
 type Range = { start: string; end: string };
+const RECENT = 42;
 
 export function Forecasting({ live }: { live: Live }) {
   const vol = live.market?.volatility;
+  const { forecast } = live;
   const [picked, setPicked] = useState<Range | null>(null);
   const layers = useMemo(() => (vol ? strata(vol.percentiles) : []), [vol]);
   if (!vol)
     return (
       <>
-        <Verdict live={live} window={42} height={300} />
-        {!live.error && <Pending title="Riwayat volatilitas" height={360} />}
+        <Verdict live={live} />
+        {!live.error && <Pending title="Dua bulan terakhir" height={380} />}
       </>
     );
 
@@ -437,30 +521,38 @@ export function Forecasting({ live }: { live: Live }) {
 
   return (
     <>
-      <Verdict live={live} window={42} height={300} />
-      <Block title="Klasifikasi risiko" note="Prediksi t+1 dibandingkan dengan persentil volatilitas PTRO sejak 2015.">
-        <Card>
-          <Table
-            data={layers.map((l) => ({ ...l, id: l.risk }))}
-            idKey="id"
-            columns={[
-              {
-                key: 'risk',
-                header: 'Kelas',
-                renderCell: (l) => (
-                  <span className="risk-cell">
-                    <span className={`swatch swatch-${l.risk}`} />
-                    <RiskIcon risk={l.risk} />
-                    <Text weight="semibold">{RISK[l.risk].name}</Text>
-                    {live.forecast?.risk === l.risk && <Badge variant="neutral" label="Prediksi t+1" />}
-                  </span>
-                ),
-              },
-              { key: 'range', header: 'Volatilitas', align: 'end' },
-              { key: 'note', header: 'Arti', renderCell: (l) => RISK[l.risk].note },
-            ]}
-          />
-        </Card>
+      <Verdict live={live} />
+      <Block
+        title="Dua bulan terakhir"
+        note={`Volatilitas 21 hari selama ${RECENT} hari bursa terakhir, di atas kelas risikonya.`}
+      >
+        <LineChart
+          dates={vol.dates.slice(-RECENT)}
+          series={[{ name: 'Volatilitas 21 hari', color: C1, values: vol.values.slice(-RECENT) }]}
+          layers={layers}
+          marker={
+            forecast ? { value: forecast.predicted, from: forecast.latest, name: `t+1: ${f4(forecast.predicted)}` } : undefined
+          }
+          fmt={f4}
+          height={380}
+          label="Volatilitas 21 hari PTRO di atas kelas risiko, dengan prediksi t+1"
+        />
+      </Block>
+      {forecast ? (
+        <Block
+          title="Cara angka ini dihitung"
+          note="Volatilitas besok memakai 21 return. Return tertua keluar, 20 tetap, dan satu baru diketahui besok. LSTM memperkirakan pengaruhnya."
+        >
+          <Window forecast={forecast} />
+        </Block>
+      ) : (
+        !live.error && <Pending title="Cara angka ini dihitung" height={240} />
+      )}
+      <Block
+        title="Klasifikasi risiko"
+        note="Batasnya persentil volatilitas PTRO sejak 2015. Persentase menunjukkan porsi hari bursa di tiap kelas."
+      >
+        <Levels layers={layers} now={forecast?.risk} />
       </Block>
       <ChartPanel
         title="Riwayat volatilitas"
@@ -512,9 +604,7 @@ export function Forecasting({ live }: { live: Live }) {
           </>
         }
       >
-        <Card>
-          <DensityChart kde={vol.kde} percentiles={vol.percentiles} layers={layers} label="Sebaran volatilitas 21 hari per kelas risiko" />
-        </Card>
+        <DensityChart kde={vol.kde} percentiles={vol.percentiles} layers={layers} label="Sebaran volatilitas 21 hari per kelas risiko" />
       </Block>
     </>
   );

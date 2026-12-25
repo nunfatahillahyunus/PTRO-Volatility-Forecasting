@@ -21,7 +21,7 @@ The forecast is judged against PTRO's own volatility percentiles (P25, P75, P95)
 ## Constraints and facts
 - Data: Yahoo Finance `PTRO.JK`, 2015 to present, fetched at runtime; it can fail or be slow.
 - Inputs: log return and 21-day rolling standard deviation; window 21 days; target volatility t+1.
-- Model: LSTM 128 units, dropout 0.2, dense 1; Adam, MSE, batch 32, max 100 epochs, early stopping patience 5.
+- Model: LSTM 128 units, dropout 0.2, dense 1; Adam, MAE, batch 32, max 100 epochs, early stopping patience 8. It predicts a correction to the standard deviation of the 20 returns already known for t+1.
 - Risk classes: Low < P25, Medium P25-P75, High P75-P95, Extreme >= P95.
 - MAE and RMSE are in Min-Max scaled units, not in volatility units.
 - Existing logos: Petrosea (`logo.png`), Vinix7 (`VINIX7.png`). Credit: Kelompok 4.

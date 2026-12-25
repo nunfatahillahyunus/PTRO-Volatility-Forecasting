@@ -250,7 +250,7 @@ function Now({ live, board }: { live: Live; board: BoardData | null }) {
 /** Porsi hari bursa mengikuti batas persentil P25, P75, dan P95. */
 const SHARE: Record<Risk, number> = { low: 25, medium: 50, high: 20, extreme: 5 };
 
-function Levels({ layers, now }: { layers: Stratum[]; now?: Risk }) {
+export function Levels({ layers, now }: { layers: Stratum[]; now?: Risk }) {
   return (
     <ol className="levels" data-show>
       {[...layers].reverse().map((l) => (

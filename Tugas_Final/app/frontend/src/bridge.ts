@@ -19,7 +19,17 @@ export type Market = {
   returns: { edges: number[]; density: number[]; kde: Curve };
   volatility: { dates: string[]; values: number[]; kde: Curve; percentiles: Percentile[] };
 };
-export type Forecast = { date: string; latest: number; predicted: number; changePct: number; risk: Risk };
+export type Forecast = {
+  date: string;
+  latest: number;
+  predicted: number;
+  changePct: number;
+  risk: Risk;
+  /** Simpangan baku 20 return yang masih dipakai besok. */
+  known: number;
+  /** 21 return terakhir. */
+  returns: { dates: string[]; values: number[] };
+};
 export type Live = { market: Market | null; forecast: Forecast | null; error: 'market' | 'forecast' | null };
 
 /** Bentuk public/report.json yang dibuat build_report.py. */
@@ -34,6 +44,8 @@ export type Report = {
   stats: Record<Split, Record<Var, [number, number, number]>>;
   test: { dates: string[]; actual: number[]; pred: number[] };
   loss: [number, number][];
+  /** MAE dan RMSE tiap cara menebak pada data uji. */
+  compare: Record<'lstm' | 'constant' | 'known' | 'today', { mae: number; rmse: number }>;
   mae: number;
   rmse: number;
 };
